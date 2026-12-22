@@ -1,56 +1,18 @@
-require('dotenv').config();
-const express = require('express');
-const session = require('express-session');
-const cors = require('cors');
-const chatRoutes = require('./routes/chatRoutes');
+import { createOpenRouterClient } from './clients/openRouterClient.js'
+import { createSpoonacularClient } from './clients/spoonacularClient.js'
+import { config } from './config/index.js'
+import { createApp } from './createApp.js'
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+const missingKeys = [
+  !config.spoonacular.apiKey && 'SPOONACULAR_API_KEY',
+  !config.openRouter.apiKey && 'OPENROUTER_API_KEY'
+].filter(Boolean)
+if (missingKeys.length > 0) console.warn(`Missing environment variables: ${missingKeys.join(', ')}`)
 
-// Middleware
-const allowedOrigins = [
-  'http://localhost:5173',
-  'http://localhost:3000',
-  'https://nutrirecipe-front.onrender.com',
-  'https://nutrirecipe.onrender.com'
-];
+const app = createApp({
+  spoonacular: createSpoonacularClient(config.spoonacular),
+  llm: createOpenRouterClient(config.openRouter),
+  allowedOrigins: config.allowedOrigins
+})
 
-app.use(cors({
-  origin: function (origin, callback) {
-    // Permitir requests sem origin (mobile apps, etc.) em development
-    if (!origin && process.env.NODE_ENV !== 'production') return callback(null, true);
-    
-    if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true
-}));
-
-app.use(express.json());
-
-// Configuração de sessões
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'nutrirecipe-secret',
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    secure: process.env.NODE_ENV === 'production', // true em produção com HTTPS
-    httpOnly: true,
-    maxAge: 24 * 60 * 60 * 1000 // 24 horas
-  }
-}));
-
-// Rotas
-app.use('/api/chat', chatRoutes);
-
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'NutriRecipe Backend is running!' });
-});
-
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor a correr na porta ${PORT}`);
-  console.log(`🌐 Health check: http://localhost:${PORT}/api/health`);
-});
+app.listen(config.port, () => console.log(`NutriRecipe API listening on port ${config.port}`))

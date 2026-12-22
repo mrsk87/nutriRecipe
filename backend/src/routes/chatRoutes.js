@@ -1,21 +1,12 @@
-const express = require('express');
-const chatController = require('../controllers/chatController');
+import { Router } from 'express'
+import { asyncHandler } from '../middleware/asyncHandler.js'
+import { validate } from '../middleware/validate.js'
+import { askQuestionSchema, conversationSchema, suggestRecipeSchema } from '../validation/chatSchemas.js'
 
-const router = express.Router();
-
-// Enviar ingredientes e obter sugestões
-router.post('/ingredients', chatController.sendIngredients);
-
-// Escolher receita específica
-router.post('/choose-recipe', chatController.chooseRecipe);
-
-// Obter instruções da receita selecionada
-router.get('/instructions', chatController.getInstructions);
-
-// Reiniciar conversa
-router.post('/reset', chatController.resetChat);
-
-// Obter estado da sessão
-router.get('/session-state', chatController.getSessionState);
-
-module.exports = router;
+export function createChatRoutes(controller) {
+  const router = Router()
+  router.post('/', validate(suggestRecipeSchema), asyncHandler(controller.suggestRecipe))
+  router.post('/:conversationId/questions', validate(askQuestionSchema), asyncHandler(controller.askQuestion))
+  router.delete('/:conversationId', validate(conversationSchema), asyncHandler(controller.endConversation))
+  return router
+}
