@@ -23,7 +23,7 @@ Chatbot that finds real recipes for the ingredients you have at home and adapts 
 
 ## Getting started
 
-Requirements: Node.js 20+ and API keys for Spoonacular and OpenRouter.
+Requirements: Node.js 22+ and API keys for Spoonacular and OpenRouter.
 
 ```bash
 git clone https://github.com/mrsk87/nutriRecipe.git
